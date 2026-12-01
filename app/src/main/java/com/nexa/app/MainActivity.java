@@ -6,181 +6,224 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.*;
 
 public class MainActivity extends Activity {
 
-    private final int FONDO = Color.rgb(8, 11, 18);
-    private final int AZUL = Color.rgb(0, 145, 255);
-    private final int BLANCO = Color.WHITE;
-    private final int GRIS = Color.rgb(155, 166, 180);
+    private final int FONDO = Color.rgb(8, 17, 34);
+    private final int TARJETA = Color.rgb(24, 39, 64);
+    private final int CAMPO = Color.rgb(10, 23, 43);
+    private final int AZUL = Color.rgb(53, 111, 255);
+    private final int BLANCO = Color.rgb(245, 248, 255);
+    private final int GRIS = Color.rgb(155, 174, 204);
+
+    private Typeface fuente;
     private LinearLayout contenido;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        fuente = Typeface.createFromAsset(getAssets(), "fonts/Roboto.ttf");
+
         getWindow().setStatusBarColor(FONDO);
         getWindow().setNavigationBarColor(FONDO);
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
         scroll.setBackgroundColor(FONDO);
 
         contenido = new LinearLayout(this);
         contenido.setOrientation(LinearLayout.VERTICAL);
-        contenido.setPadding(22, 30, 22, 28);
+        contenido.setPadding(dp(20), dp(18), dp(20), dp(24));
         scroll.addView(contenido);
 
-        TextView titulo = texto("NEXA", 34, AZUL);
-        titulo.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        titulo.setGravity(Gravity.CENTER);
-        contenido.addView(titulo);
+        LinearLayout encabezado = new LinearLayout(this);
+        encabezado.setGravity(Gravity.CENTER_VERTICAL);
+        encabezado.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView subtitulo = texto("DESCARGA TUS VIDEOS", 13, GRIS);
-        subtitulo.setGravity(Gravity.CENTER);
-        contenido.addView(subtitulo);
+        TextView logo = texto("NEXA", 30, BLANCO, true);
+        encabezado.addView(logo);
 
-        espacio(32);
+        Space separador = new Space(this);
+        encabezado.addView(separador, new LinearLayout.LayoutParams(0, 1, 1));
 
-        TextView encabezado = texto("Descargar video", 23, BLANCO);
-        encabezado.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        TextView marca = texto("VIDEO HUB", 12, GRIS, true);
+        marca.setPadding(dp(13), dp(8), dp(13), dp(8));
+        marca.setBackground(fondo(Color.rgb(18, 34, 58), 30));
+        encabezado.addView(marca);
         contenido.addView(encabezado);
 
-        TextView indicacion = texto(
-            "Selecciona la plataforma y pega el enlace",
-            14, GRIS
+        espacio(18);
+
+        LinearLayout portada = new LinearLayout(this);
+        portada.setOrientation(LinearLayout.VERTICAL);
+        portada.setPadding(dp(22), dp(25), dp(22), dp(27));
+        portada.setBackground(degradado());
+        contenido.addView(portada, parametros(-1, -2));
+
+        TextView etiqueta = texto("TU ESPACIO MULTIMEDIA", 14, GRIS, false);
+        portada.addView(etiqueta);
+
+        TextView titulo = texto("Descarga tus videos", 27, BLANCO, true);
+        titulo.setPadding(0, dp(22), 0, dp(13));
+        portada.addView(titulo);
+
+        TextView descripcion = texto(
+            "Tus plataformas favoritas en un solo lugar.",
+            15, GRIS, false
         );
-        indicacion.setPadding(0, 7, 0, 22);
-        contenido.addView(indicacion);
+        portada.addView(descripcion);
 
-        plataforma("TikTok", "Pega aquí el enlace de TikTok");
-        plataforma("Instagram", "Pega aquí el enlace de Instagram");
-        plataforma("Facebook", "Pega aquí el enlace de Facebook");
+        espacio(28);
 
-        espacio(25);
+        TextView seleccion = texto("Selecciona una plataforma", 21, BLANCO, true);
+        contenido.addView(seleccion);
 
-        TextView progreso = texto("Progreso de descarga", 17, BLANCO);
-        progreso.setTypeface(null, Typeface.BOLD);
-        contenido.addView(progreso);
+        espacio(18);
 
-        ProgressBar barra = new ProgressBar(
-            this, null, android.R.attr.progressBarStyleHorizontal
+        plataforma("TikTok", "Pega aquí tu enlace de TikTok");
+        plataforma("Instagram", "Pega aquí tu enlace de Instagram");
+        plataforma("Facebook", "Pega aquí tu enlace de Facebook");
+
+        espacio(27);
+
+        TextView mis = texto("Mis descargas", 22, BLANCO, true);
+        contenido.addView(mis);
+
+        espacio(15);
+
+        LinearLayout vacio = new LinearLayout(this);
+        vacio.setPadding(dp(20), dp(23), dp(20), dp(23));
+        vacio.setBackground(fondo(TARJETA, 22));
+        TextView mensaje = texto(
+            "Todavía no hay videos descargados.",
+            16, BLANCO, false
         );
-        barra.setMax(100);
-        barra.setProgress(0);
-        barra.setProgressTintList(
-            android.content.res.ColorStateList.valueOf(AZUL)
-        );
-        barra.setProgressBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(
-                Color.rgb(35, 43, 55)
-            )
-        );
-
-        LinearLayout.LayoutParams bp =
-            new LinearLayout.LayoutParams(-1, 12);
-        bp.topMargin = 13;
-        contenido.addView(barra, bp);
-
-        TextView porcentaje = texto("0%", 13, GRIS);
-        porcentaje.setGravity(Gravity.END);
-        porcentaje.setPadding(0, 7, 0, 0);
-        contenido.addView(porcentaje);
+        vacio.addView(mensaje);
+        contenido.addView(vacio, parametros(-1, -2));
 
         espacio(35);
 
-        TextView mis = texto("Mis descargas", 23, BLANCO);
-        mis.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        contenido.addView(mis);
-
-        TextView vacio = texto(
-            "Tus videos descargados aparecerán aquí.",
-            14, GRIS
-        );
-        vacio.setPadding(0, 13, 0, 15);
-        contenido.addView(vacio);
+        TextView pie = texto("NEXA · VIDEO DOWNLOADER", 12, GRIS, false);
+        pie.setGravity(Gravity.CENTER);
+        contenido.addView(pie);
 
         setContentView(scroll);
-    }
-
-    private TextView texto(String valor, int tamano, int color) {
-        TextView t = new TextView(this);
-        t.setText(valor);
-        t.setTextSize(tamano);
-        t.setTextColor(color);
-        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        return t;
-    }
-
-    private void espacio(int alto) {
-        Space s = new Space(this);
-        contenido.addView(s, new LinearLayout.LayoutParams(1, alto));
-    }
-
-    private GradientDrawable fondo(int color, int radio) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radio);
-        d.setStroke(1, Color.rgb(42, 58, 78));
-        return d;
     }
 
     private void plataforma(String nombre, String pista) {
         LinearLayout tarjeta = new LinearLayout(this);
         tarjeta.setOrientation(LinearLayout.VERTICAL);
-        tarjeta.setPadding(16, 15, 16, 16);
-        tarjeta.setBackground(fondo(Color.rgb(17, 24, 35), 18));
+        tarjeta.setPadding(dp(22), dp(22), dp(22), dp(25));
+        tarjeta.setBackground(fondo(TARJETA, 23));
+        contenido.addView(tarjeta, parametros(-1, -2));
 
-        LinearLayout.LayoutParams tp =
-            new LinearLayout.LayoutParams(-1, -2);
-        tp.bottomMargin = 15;
-        contenido.addView(tarjeta, tp);
-
-        TextView etiqueta = texto(nombre, 18, AZUL);
-        etiqueta.setTypeface(
-            Typeface.create("sans-serif", Typeface.BOLD)
-        );
-        tarjeta.addView(etiqueta);
+        TextView titulo = texto(nombre, 19, BLANCO, true);
+        tarjeta.addView(titulo);
 
         EditText enlace = new EditText(this);
         enlace.setSingleLine(true);
-        enlace.setTextSize(14);
+        enlace.setTextSize(15);
+        enlace.setTypeface(fuente);
         enlace.setTextColor(BLANCO);
         enlace.setHint(pista);
-        enlace.setHintTextColor(GRIS);
-        enlace.setPadding(12, 10, 12, 10);
-        enlace.setBackground(fondo(Color.rgb(9, 14, 22), 10));
+        enlace.setHintTextColor(Color.rgb(112, 128, 153));
+        enlace.setPadding(dp(15), 0, dp(15), 0);
+        enlace.setBackground(fondo(CAMPO, 14));
 
-        LinearLayout.LayoutParams ep =
-            new LinearLayout.LayoutParams(-1, -2);
-        ep.topMargin = 12;
+        LinearLayout.LayoutParams ep = parametros(-1, dp(55));
+        ep.topMargin = dp(23);
         tarjeta.addView(enlace, ep);
 
         Button boton = new Button(this);
         boton.setText("DESCARGAR");
         boton.setTextColor(BLANCO);
-        boton.setAllCaps(false);
         boton.setTextSize(15);
-        boton.setTypeface(
-            Typeface.create("sans-serif", Typeface.BOLD)
-        );
-        boton.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(AZUL)
-        );
+        boton.setTypeface(fuente, Typeface.BOLD);
+        boton.setAllCaps(false);
+        boton.setBackground(fondo(AZUL, 14));
+        boton.setElevation(dp(2));
 
-        LinearLayout.LayoutParams bp =
-            new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = 10;
+        LinearLayout.LayoutParams bp = parametros(-1, dp(57));
+        bp.topMargin = dp(15);
         tarjeta.addView(boton, bp);
+
+        TextView estado = texto("", 13, GRIS, false);
+        estado.setPadding(0, dp(12), 0, dp(8));
+        estado.setVisibility(View.GONE);
+        tarjeta.addView(estado);
+
+        ProgressBar progreso = new ProgressBar(
+            this, null, android.R.attr.progressBarStyleHorizontal
+        );
+        progreso.setMax(100);
+        progreso.setProgress(0);
+        progreso.setProgressTintList(
+            android.content.res.ColorStateList.valueOf(Color.rgb(65, 132, 255))
+        );
+        progreso.setProgressBackgroundTintList(
+            android.content.res.ColorStateList.valueOf(Color.rgb(44, 67, 94))
+        );
+        progreso.setVisibility(View.GONE);
+        tarjeta.addView(progreso, parametros(-1, dp(8)));
 
         boton.setOnClickListener(v -> {
             if (enlace.getText().toString().trim().isEmpty()) {
-                enlace.setError("Pega primero el enlace del video");
+                enlace.setError("Pega aquí el enlace");
             } else {
                 Toast.makeText(this,
-                    "El sistema de descarga aún está en construcción.",
+                    "La descarga todavía no está conectada.",
                     Toast.LENGTH_SHORT).show();
             }
         });
+
+        espacio(24);
+    }
+
+    private TextView texto(String valor, int tamano, int color, boolean negrita) {
+        TextView t = new TextView(this);
+        t.setText(valor);
+        t.setTextSize(tamano);
+        t.setTextColor(color);
+        t.setTypeface(fuente, negrita ? Typeface.BOLD : Typeface.NORMAL);
+        return t;
+    }
+
+    private GradientDrawable fondo(int color, int radio) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radio));
+        d.setStroke(dp(1), Color.rgb(39, 57, 83));
+        return d;
+    }
+
+    private GradientDrawable degradado() {
+        GradientDrawable d = new GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            new int[] {
+                Color.rgb(24, 48, 82),
+                Color.rgb(27, 51, 86)
+            }
+        );
+        d.setCornerRadius(dp(24));
+        d.setStroke(dp(1), Color.rgb(39, 62, 94));
+        return d;
+    }
+
+    private LinearLayout.LayoutParams parametros(int ancho, int alto) {
+        return new LinearLayout.LayoutParams(ancho, alto);
+    }
+
+    private void espacio(int alto) {
+        contenido.addView(
+            new Space(this),
+            new LinearLayout.LayoutParams(1, dp(alto))
+        );
+    }
+
+    private int dp(int valor) {
+        return (int) (valor * getResources().getDisplayMetrics().density + 0.5f);
     }
 }
