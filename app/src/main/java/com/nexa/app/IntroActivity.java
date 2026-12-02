@@ -3,6 +3,7 @@ package com.nexa.app;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.SurfaceTexture;
+import android.graphics.Matrix;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.view.Surface;
@@ -16,6 +17,7 @@ public class IntroActivity extends Activity implements TextureView.SurfaceTextur
     private TextureView pantalla;
     private MediaPlayer reproductor;
     private boolean finalizado = false;
+    private int videoAncho, videoAlto;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,7 +55,12 @@ public class IntroActivity extends Activity implements TextureView.SurfaceTextur
             archivo.close();
 
             reproductor.setSurface(new Surface(textura));
-            reproductor.setOnPreparedListener(mp -> {
+            reproductor.setOnVideoSizeChangedListener((mp, anchoVideo, altoVideo) -> {
+                  videoAncho = anchoVideo;
+                  videoAlto = altoVideo;
+                  ajustarVideo();
+              });
+              reproductor.setOnPreparedListener(mp -> {
                 mp.setLooping(false);
                 mp.start();
             });
@@ -68,6 +75,23 @@ public class IntroActivity extends Activity implements TextureView.SurfaceTextur
         } catch (IOException | RuntimeException e) {
             abrirApp();
         }
+    }
+
+    private void ajustarVideo() {
+        if (videoAncho <= 0 || videoAlto <= 0) return;
+        float escala = Math.min(
+            (float) pantalla.getWidth() / videoAncho,
+            (float) pantalla.getHeight() / videoAlto
+        );
+        float ancho = videoAncho * escala;
+        float alto = videoAlto * escala;
+        Matrix matriz = new Matrix();
+        matriz.setScale(escala, escala);
+        matriz.postTranslate(
+            (pantalla.getWidth() - ancho) / 2f,
+            (pantalla.getHeight() - alto) / 2f
+        );
+        pantalla.setTransform(matriz);
     }
 
     private void abrirApp() {
