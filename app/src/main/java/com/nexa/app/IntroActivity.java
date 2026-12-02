@@ -2,16 +2,20 @@ package com.nexa.app;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.net.Uri;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
 import android.os.Bundle;
-import android.widget.VideoView;
+import android.view.Surface;
+import android.view.TextureView;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
+import java.io.IOException;
 
-public class IntroActivity extends Activity {
-    private VideoView video;
+public class IntroActivity extends Activity implements TextureView.SurfaceTextureListener {
+
+    private TextureView pantalla;
+    private MediaPlayer reproductor;
+    private boolean finalizado = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,48 +24,82 @@ public class IntroActivity extends Activity {
         getWindow().setStatusBarColor(0xFF040C19);
         getWindow().setNavigationBarColor(0xFF040C19);
 
-        video = new VideoView(this);
-        video.setBackgroundColor(0xFF040C19);
+        pantalla = new TextureView(this);
+        pantalla.setSurfaceTextureListener(this);
 
-        FrameLayout pantalla = new FrameLayout(this);
-        pantalla.addView(video, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(pantalla);
+        FrameLayout marco = new FrameLayout(this);
+        marco.setBackgroundColor(0xFF040C19);
+        marco.addView(pantalla, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
 
-        video.setOnPreparedListener(mp -> {
-            mp.setLooping(false);
-            video.start();
-        });
+        setContentView(marco);
+    }
 
-        video.setOnCompletionListener(mp -> abrirApp());
-        video.setOnErrorListener((mp, what, extra) -> {
-            abrirApp();
-            return true;
-        });
-
+    @Override
+    public void onSurfaceTextureAvailable(SurfaceTexture textura, int ancho, int alto) {
         try {
-            File archivo = new File(getCacheDir(), "nexa_intro.mp4");
-            try (InputStream entrada = getAssets().open("video/nexa_intro.mp4");
-                 FileOutputStream salida = new FileOutputStream(archivo)) {
-                byte[] buffer = new byte[8192];
-                int n;
-                while ((n = entrada.read(buffer)) != -1) {
-                    salida.write(buffer, 0, n);
-                }
-            }
-            video.setVideoURI(Uri.fromFile(archivo));
-        } catch (Exception e) {
+            reproductor = new MediaPlayer();
+
+            android.content.res.AssetFileDescriptor archivo =
+                getAssets().openFd("video/nexa_intro.mp4");
+
+            reproductor.setDataSource(
+                archivo.getFileDescriptor(),
+                archivo.getStartOffset(),
+                archivo.getLength()
+            );
+            archivo.close();
+
+            reproductor.setSurface(new Surface(textura));
+            reproductor.setOnPreparedListener(mp -> {
+                mp.setLooping(false);
+                mp.start();
+            });
+            reproductor.setOnCompletionListener(mp -> abrirApp());
+            reproductor.setOnErrorListener((mp, what, extra) -> {
+                abrirApp();
+                return true;
+            });
+
+            reproductor.prepareAsync();
+
+        } catch (IOException | RuntimeException e) {
             abrirApp();
         }
     }
 
     private void abrirApp() {
+        if (finalizado || isFinishing()) return;
+        finalizado = true;
         startActivity(new Intent(this, MainActivity.class));
         finish();
     }
 
     @Override
+    public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
+
+    @Override
+    public boolean onSurfaceTextureDestroyed(SurfaceTexture t) {
+        liberar();
+        return true;
+    }
+
+    @Override
+    public void onSurfaceTextureUpdated(SurfaceTexture t) {}
+
+    private void liberar() {
+        if (reproductor != null) {
+            if (reproductor.isPlaying()) reproductor.stop();
+            reproductor.release();
+            reproductor = null;
+        }
+    }
+
+    @Override
     protected void onDestroy() {
-        if (video != null) video.stopPlayback();
+        liberar();
         super.onDestroy();
     }
 }
