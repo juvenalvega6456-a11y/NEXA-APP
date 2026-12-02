@@ -8,10 +8,14 @@ android {
 
     defaultConfig {
         applicationId 'com.nexa.app'
-        minSdk 23
+        minSdk 24
         targetSdk 35
         versionCode 1
         versionName '1.0'
     }
 }
 
+
+dependencies {
+    implementation 'dev.ffmpegkit-maintained:yt-dlp-android:2.0.2'
+}

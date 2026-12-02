@@ -8,6 +8,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import java.io.File;
+import java.util.concurrent.Future;
+import dev.ffmpegkit_maintained.ytdlp.YtDlp;
+import dev.ffmpegkit_maintained.ytdlp.YtDlpRequest;
+import dev.ffmpegkit_maintained.ytdlp.YtDlpResponse;
 
 public class MainActivity extends Activity {
 
@@ -170,13 +175,81 @@ public class MainActivity extends Activity {
         tarjeta.addView(progreso, parametros(-1, dp(8)));
 
         boton.setOnClickListener(v -> {
-            if (enlace.getText().toString().trim().isEmpty()) {
+            String url = enlace.getText().toString().trim();
+
+            if (url.isEmpty()) {
                 enlace.setError("Pega aquí el enlace");
-            } else {
-                Toast.makeText(this,
-                    "La descarga todavía no está conectada.",
-                    Toast.LENGTH_SHORT).show();
+                return;
             }
+
+            if (!url.startsWith("https://") && !url.startsWith("http://")) {
+                enlace.setError("Enlace no válido");
+                return;
+            }
+
+            boton.setEnabled(false);
+            estado.setVisibility(View.VISIBLE);
+            progreso.setVisibility(View.VISIBLE);
+            progreso.setProgress(0);
+            estado.setText("Preparando descarga...");
+
+            new Thread(() -> {
+                try {
+                    YtDlp.init(getApplicationContext());
+
+                    File carpeta = getExternalFilesDir(
+                        android.os.Environment.DIRECTORY_DOWNLOADS
+                    );
+
+                    if (carpeta == null) {
+                        throw new Exception("No se pudo acceder al almacenamiento");
+                    }
+
+                    carpeta.mkdirs();
+
+                    String salida = new File(
+                        carpeta,
+                        "NEXA_%(title).80s.%(ext)s"
+                    ).getAbsolutePath();
+
+                    YtDlpRequest solicitud = new YtDlpRequest(url)
+                        .setOutputTemplate(salida)
+                        .addOption("-f", "best[height<=1080]/best")
+                        .addOption("--no-playlist");
+
+                    Future<YtDlpResponse> tarea = YtDlp.executeAsync(
+                        solicitud,
+                        (porcentaje, eta, linea) -> runOnUiThread(() -> {
+                            progreso.setProgress(Math.max(
+                                0, Math.min(100, (int) porcentaje)
+                            ));
+                            estado.setText("Descargando: " +
+                                (int) porcentaje + "%");
+                        })
+                    );
+
+                    YtDlpResponse resultado = tarea.get();
+
+                    runOnUiThread(() -> {
+                        if (resultado.isSuccess()) {
+                            progreso.setProgress(100);
+                            estado.setText("¡Descarga completada!");
+                            Toast.makeText(this,
+                                "Video guardado en Descargas de NEXA",
+                                Toast.LENGTH_LONG).show();
+                        } else {
+                            estado.setText("No se pudo descargar este video.");
+                        }
+                        boton.setEnabled(true);
+                    });
+
+                } catch (Exception e) {
+                    runOnUiThread(() -> {
+                        estado.setText("Error: " + e.getMessage());
+                        boton.setEnabled(true);
+                    });
+                }
+            }).start();
         });
 
         espacio(24);
