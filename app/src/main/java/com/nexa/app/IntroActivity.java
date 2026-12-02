@@ -79,18 +79,32 @@ public class IntroActivity extends Activity implements TextureView.SurfaceTextur
 
     private void ajustarVideo() {
         if (videoAncho <= 0 || videoAlto <= 0) return;
-        float escala = Math.min(
-            (float) pantalla.getWidth() / videoAncho,
-            (float) pantalla.getHeight() / videoAlto
-        );
-        float ancho = videoAncho * escala;
-        float alto = videoAlto * escala;
+
+        int anchoPantalla = pantalla.getWidth();
+        int altoPantalla = pantalla.getHeight();
+
+        if (anchoPantalla <= 0 || altoPantalla <= 0) return;
+
+        float proporcionVideo = (float) videoAncho / videoAlto;
+        float proporcionPantalla = (float) anchoPantalla / altoPantalla;
+
+        float escalaX = 1f;
+        float escalaY = 1f;
+
+        if (proporcionPantalla < proporcionVideo) {
+            escalaY = proporcionPantalla / proporcionVideo;
+        } else {
+            escalaX = proporcionVideo / proporcionPantalla;
+        }
+
         Matrix matriz = new Matrix();
-        matriz.setScale(escala, escala);
-        matriz.postTranslate(
-            (pantalla.getWidth() - ancho) / 2f,
-            (pantalla.getHeight() - alto) / 2f
+        matriz.setScale(
+            escalaX,
+            escalaY,
+            anchoPantalla / 2f,
+            altoPantalla / 2f
         );
+
         pantalla.setTransform(matriz);
     }
 
@@ -102,7 +116,7 @@ public class IntroActivity extends Activity implements TextureView.SurfaceTextur
     }
 
     @Override
-    public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
+    public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) { ajustarVideo(); }
 
     @Override
     public boolean onSurfaceTextureDestroyed(SurfaceTexture t) {
